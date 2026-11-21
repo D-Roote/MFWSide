@@ -2969,7 +2969,6 @@ class UILifecycleTests(unittest.TestCase):
                 "자동 실행 작업",
                 "작업 중 옵션 편집",
                 "작업 시작 시 로그 초기화",
-                "이미지 인식 장치",
             ],
         )
         self.assertEqual(self.window.ui.minimizeEnableBtn.text(), "실행 시 최소화")

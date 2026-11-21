@@ -354,17 +354,6 @@ class SettingsPanel(QWidget):
             control_right_margin=12,
         )
 
-        self.inference_combo = PopupOnlyWheelComboBox()
-        self.inference_combo.setObjectName("settingsComboBox")
-        self.inference_combo.setAccessibleName("이미지 인식 장치")
-        self.inference_combo.addItem("자동", "auto")
-        self.inference_combo.addItem("CPU", "cpu")
-        self._add_setting_row(
-            general_layout, "이미지 인식 장치",
-            "다중 실행 중 그래픽이 멈추는 경우 CPU를 선택할 수 있습니다. 다음 실행부터 적용됩니다.",
-            self.inference_combo,
-        )
-
         program, program_layout = self._create_section(
             "시작 설정",
             "",
@@ -715,8 +704,6 @@ class SettingsPanel(QWidget):
         )
         self.clear_log_checkbox.setChecked(general["clear_log_on_start"])
         self.auto_cleanup_checkbox.setChecked(general["auto_cleanup_on_exit"])
-        provider = normalize_program_config(self.config.get("program"))["inference_provider"]
-        self.inference_combo.setCurrentIndex(self.inference_combo.findData(provider))
 
         controller_index = self._find_controller_index(self.config["controller"])
         if controller_index >= 0:
@@ -790,7 +777,6 @@ class SettingsPanel(QWidget):
         self.runtime_edit_checkbox.toggled.connect(self._on_runtime_edit_changed)
         self.clear_log_checkbox.toggled.connect(self._on_clear_log_changed)
         self.auto_cleanup_checkbox.toggled.connect(self._save)
-        self.inference_combo.currentIndexChanged.connect(self._save)
         self.program_browse_button.clicked.connect(self._browse_program_path)
         self.program_apply_button.clicked.connect(self._apply_program_path)
         self.program_test_button.clicked.connect(self._test_program_path)
@@ -934,7 +920,6 @@ class SettingsPanel(QWidget):
             "monitor": normalize_screen_preferences(self.config.get("monitor")),
             "program": {
                 **normalize_program_config(self.config.get("program")),
-                "inference_provider": self.inference_combo.currentData() or "auto",
                 "manual_path": self._confirmed_manual_path,
                 "extra_arguments": self.program_extra_input.text().strip(),
             },

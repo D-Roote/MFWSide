@@ -10,7 +10,6 @@ DEFAULT_PROGRAM_CONFIG = {
     "startup_wait_seconds": 60,
     "recognition_timeout_seconds": 180,
     "poll_interval_seconds": 1.0,
-    "inference_provider": "auto",
 }
 
 
@@ -18,10 +17,6 @@ def normalize_program_config(raw_config):
     config = deepcopy(DEFAULT_PROGRAM_CONFIG)
     if not isinstance(raw_config, dict):
         return config
-
-    provider = raw_config.get("inference_provider")
-    if provider in ("auto", "cpu"):
-        config["inference_provider"] = provider
 
     manual_path = raw_config.get("manual_path")
     if isinstance(manual_path, str):
