@@ -344,6 +344,11 @@ class AppRuntime:
 
         # 실패했던 Resource에 일부 노드가 남아 있을 수 있으므로 재시도마다 새로 만든다.
         self.resource = Resource()
+        provider = getattr(self, "_inference_provider", "auto")
+        if provider == "cpu" and not self.resource.use_cpu():
+            self.resource = None
+            return False, "CPU 이미지 인식 장치를 설정하지 못했습니다."
+        self.log_sink._emit(f"이미지 인식 장치: {'CPU' if provider == 'cpu' else '자동'}")
         resource_paths = [
             (self.interface_path.parent / configured_path).resolve()
             for configured_path in self.resource_config["path"]
@@ -988,6 +993,9 @@ class AppRuntime:
                 self._adb_execution_connection = self._get_adb_execution_connection(program_settings)
                 adb_controller_options(self._adb_execution_connection)
 
+            self._inference_provider = (program_settings or {}).get("inference_provider", "auto")
+            if self._inference_provider not in ("auto", "cpu"):
+                self._inference_provider = "auto"
             loaded, load_message = self._load_resource()
             if not loaded:
                 return False, load_message
