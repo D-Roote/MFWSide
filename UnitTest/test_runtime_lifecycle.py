@@ -2222,7 +2222,8 @@ class UILifecycleTests(unittest.TestCase):
                     self.assertGreaterEqual(first_y - heading_bottom, 8)
                     self.assertLessEqual(first_y - heading_bottom, 16)
                     self.assertEqual(content.layout().contentsMargins().left(), 6)
-                    self.assertEqual(content.layout().contentsMargins().right(), 4)
+                    self.assertEqual(content.layout().contentsMargins().right(),
+                                     panel.layout().contentsMargins().right())
 
     def test_option_groups_have_subtle_separators_and_select_text_is_centered(self):
         self.window.show()

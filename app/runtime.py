@@ -172,11 +172,11 @@ class AppRuntime:
         self.base_dir = PATHS.root_dir
         self.resource_dir = PATHS.resource_dir
         self.user_dir = PATHS.user_dir
-        self.maa_logging = read_user_setting(self.user_dir)
         self.interface_path = PATHS.interface_path
         self.interface_missing = False
 
         self.interface = self._load_interface()
+        self.maa_logging = read_user_setting(self.user_dir)
         self.resource_config = self._get_resource_config()
         self.controller_config, self._controller_selection_status = (
             self._select_controller_config()
