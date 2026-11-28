@@ -33,6 +33,36 @@ class MonitorPreviewLayoutTests(unittest.TestCase):
             self.assertGreaterEqual(left, 0)
             self.assertLessEqual(left + child.width(), scroll.viewport().width())
 
+    def test_monitor_drag_preview_uses_effective_theme(self):
+        sections = self.window.ui.monitorSectionsWidget
+        card = sections.sections()[0]
+        for theme, fill in (("light", "#e6f5fc"), ("dark", "#1e2d46")):
+            with self.subTest(theme=theme):
+                self.window.set_title_bar_theme(theme)
+                image = sections._section_drag_preview(card).toImage()
+                self.assertEqual(image.pixelColor(image.width() - 14, 18).name(), fill)
+
+    def test_detail_scrollbar_is_centered_in_the_right_gutter(self):
+        self.window.show_sub_cases(self.fixture.find_task_widget(self.window))
+        ui = self.window.ui
+        card = ui.workspaceSplitter.widget(0)
+        scroll = ui.scrollSettingWidget
+        scroll.widget().setMinimumHeight(2000)
+        for theme in ("light", "dark"):
+            self.window.set_title_bar_theme(theme)
+            for width in (self.window.minimumWidth(), 1400):
+                with self.subTest(theme=theme, width=width):
+                    self.window.resize(width, 650)
+                    QApplication.processEvents()
+                    bar = scroll.verticalScrollBar()
+                    self.assertTrue(bar.isVisible())
+                    viewport_end = scroll.viewport().mapTo(card, QPoint(scroll.viewport().width(), 0)).x()
+                    content_end = viewport_end - scroll.widget().layout().contentsMargins().right()
+                    bar_left = bar.mapTo(card, QPoint()).x()
+                    right_gap = card.width() - (bar_left + bar.width())
+                    self.assertAlmostEqual(bar_left - content_end, right_gap, delta=1)
+                    self.assertEqual(scroll.horizontalScrollBar().maximum(), 0)
+
     def test_long_warning_and_portrait_landscape_images_fit_minimum_width(self):
         self.window.resize(1100, 900)
         self.window.ui.workspaceSplitter.setSizes([900, 309])
