@@ -13,6 +13,7 @@ from uuid import uuid4
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from app.monitoring import MonitoringService, supported_presets
+from app.maaLogging import initialize_toolkit
 from app.sessionRuntime import SessionRuntime, needs_desktop_lock, resolve_preset, serialize_target, target_identity
 from app.adbWindow import window_identity
 from app.sessionIPC import DesktopLease, SessionEventInbox, SharedFlag
@@ -37,8 +38,10 @@ def discover_connections(snapshot, preferences=None, preset_name=None):
     for preset in presets:
         if preset_name is not None and preset["name"] != preset_name:
             continue
-        service = MonitoringService(snapshot["interface"], snapshot["resource"],
-                                    Path(snapshot["user_dir"]) / "sessions" / "discovery")
+        service = MonitoringService(
+            snapshot["interface"], snapshot["resource"], snapshot["user_dir"],
+            maa_logging=snapshot.get("maa_logging") is True,
+        )
         try:
             for target in service.discover(preset["name"], preferences, snapshot.get("program")):
                 if target.kind == "Win32" and target.pid == os.getpid():
@@ -62,7 +65,6 @@ def session_process(snapshot, connection, mode, stop_event, events, desktop_lock
     """Top-level spawn target: never import or create GUI widgets here."""
     from app.crashDiagnostics import enable_fault_log
     from app.afterActions import capture_window_target
-    from maa.toolkit import Toolkit
     runtime = None
     locked = False
     done = threading.Event()
@@ -93,7 +95,7 @@ def session_process(snapshot, connection, mode, stop_event, events, desktop_lock
         enable_fault_log(directory)
         runtime = SessionRuntime(snapshot, connection, directory)
         runtime.log_sink.set_log_callback(lambda message: send("log", message))
-        if not Toolkit.init_option(str(directory), snapshot.get("settings", {})):
+        if not initialize_toolkit(directory, snapshot.get("maa_logging") is True, snapshot.get("settings")):
             raise RuntimeError("세션 연결 도구 초기화에 실패했습니다.")
         runtime._toolkit_initialized = True
 

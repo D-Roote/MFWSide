@@ -126,8 +126,10 @@ def resolve_agent_executable(executable, directory):
     return resolved
 
 
-def agent_environment(interface, controller, resource):
+def agent_environment(interface, controller, resource, *, maa_logging=None):
     environment = {key: value for key, value in os.environ.items() if not key.upper().startswith("PI_")}
+    if maa_logging is not None:
+        environment["MFWSIDE_MAAFW_LOGGING"] = "1" if maa_logging else "0"
     environment.update({
         "PI_INTERFACE_VERSION": "v2.5.0", "PI_CLIENT_NAME": DEFAULT_APP_NAME,
         "PI_CLIENT_VERSION": "", "PI_CLIENT_LANGUAGE": "ko_kr",
@@ -156,11 +158,13 @@ class OwnedAgent:
 
 
 class AgentSession:
-    def __init__(self, specs, interface_path, user_dir, interface, controller, resource, log=None):
+    def __init__(self, specs, interface_path, user_dir, interface, controller, resource, log=None, *, maa_logging=None):
         self.directory = Path(interface_path).resolve().parent
         self.commands = [(resolve_agent_executable(spec.executable, self.directory), spec) for spec in specs]
         self.log_dir = Path(user_dir) / "debug" / "agents" / uuid4().hex
-        self.environment = agent_environment(deepcopy(interface), deepcopy(controller), deepcopy(resource))
+        self.environment = agent_environment(
+            deepcopy(interface), deepcopy(controller), deepcopy(resource), maa_logging=maa_logging,
+        )
         self.log = log or (lambda _message: None)
         self.agents = []
         self._bindings = None

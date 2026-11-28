@@ -75,6 +75,7 @@ class SessionRuntime(AppRuntime):
         super().__init__()
         self.interface_path = Path(snapshot["interface_path"])
         self.user_dir = Path(user_dir)
+        self.maa_logging = snapshot.get("maa_logging") is True
 
     def _load_interface(self):
         self.interface_missing = self.snapshot.get("interface_missing") is True

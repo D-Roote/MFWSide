@@ -59,6 +59,7 @@ DEFAULT_MAA_CONFIG = {
         "program_launch_task_enabled": False,
         "allow_option_edits_while_running": True,
         "clear_log_on_start": True,
+        "maa_logging": False,
         "auto_cleanup_on_exit": True,
     },
     "controller": {},
@@ -109,6 +110,7 @@ class SettingsStore:
                     "program_launch_task_enabled",
                     "allow_option_edits_while_running",
                     "clear_log_on_start",
+                    "maa_logging",
                     "auto_cleanup_on_exit",
                 ):
                     if isinstance(raw_general.get(key), bool):
@@ -545,6 +547,18 @@ class SettingsPanel(QWidget):
         management_layout.addWidget(self.management)
         cleanup_layout = self.management.layout()
         cleanup_layout.removeWidget(self.management.reset_row)
+        self.maa_logging_checkbox = QCheckBox()
+        self.maa_logging_checkbox.setObjectName("settingsCheckbox")
+        self.maa_logging_checkbox.setAccessibleName("MaaFW 로그 기록")
+        self._add_setting_row(
+            management_layout,
+            "MaaFW 로그 기록",
+            "상세 로그와 오류 화면을 파일로 저장합니다. 기본값은 꺼짐입니다. "
+            "끄면 SSD 쓰기와 디스크 사용량이 줄지만 네이티브 오류 진단 기록이 남지 않습니다. "
+            "변경은 다음 앱 실행부터 적용됩니다.",
+            self.maa_logging_checkbox,
+            control_right_margin=12,
+        )
         self.auto_cleanup_checkbox = QCheckBox()
         self.auto_cleanup_checkbox.setObjectName("settingsCheckbox")
         self.auto_cleanup_checkbox.setAccessibleName("자동 로그 정리")
@@ -704,6 +718,7 @@ class SettingsPanel(QWidget):
         )
         self.clear_log_checkbox.setChecked(general["clear_log_on_start"])
         self.auto_cleanup_checkbox.setChecked(general["auto_cleanup_on_exit"])
+        self.maa_logging_checkbox.setChecked(general["maa_logging"])
 
         controller_index = self._find_controller_index(self.config["controller"])
         if controller_index >= 0:
@@ -777,6 +792,7 @@ class SettingsPanel(QWidget):
         self.runtime_edit_checkbox.toggled.connect(self._on_runtime_edit_changed)
         self.clear_log_checkbox.toggled.connect(self._on_clear_log_changed)
         self.auto_cleanup_checkbox.toggled.connect(self._save)
+        self.maa_logging_checkbox.toggled.connect(self._save)
         self.program_browse_button.clicked.connect(self._browse_program_path)
         self.program_apply_button.clicked.connect(self._apply_program_path)
         self.program_test_button.clicked.connect(self._test_program_path)
@@ -912,6 +928,7 @@ class SettingsPanel(QWidget):
                 ),
                 "clear_log_on_start": self.clear_log_checkbox.isChecked(),
                 "auto_cleanup_on_exit": self.auto_cleanup_checkbox.isChecked(),
+                "maa_logging": self.maa_logging_enabled(),
             },
             "controller": SettingsStore.serialize_controller(
                 self.controller_combo.currentData()
@@ -1337,6 +1354,9 @@ class SettingsPanel(QWidget):
 
     def auto_cleanup_on_exit_enabled(self):
         return self.auto_cleanup_checkbox.isChecked()
+
+    def maa_logging_enabled(self):
+        return self.maa_logging_checkbox.isChecked()
 
     def theme(self):
         return self.theme_combo.currentData() or "light"

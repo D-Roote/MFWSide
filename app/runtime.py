@@ -21,6 +21,7 @@ from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
 from app.paths import PATHS
+from app.maaLogging import initialize_toolkit, read_user_setting
 from app.agentRuntime import AgentSession, normalize_agents
 from app.pg_init import build_program_launch_command
 from app.programLaunch import is_shortcut, launch_shortcut
@@ -171,6 +172,7 @@ class AppRuntime:
         self.base_dir = PATHS.root_dir
         self.resource_dir = PATHS.resource_dir
         self.user_dir = PATHS.user_dir
+        self.maa_logging = read_user_setting(self.user_dir)
         self.interface_path = PATHS.interface_path
         self.interface_missing = False
 
@@ -981,7 +983,7 @@ class AppRuntime:
                 self._adb_launcher_pid = launcher["pid"]
                 self._adb_launcher_path = Path(launcher["path"])
             if not self._toolkit_initialized:
-                if not Toolkit.init_option(str(self.user_dir)):
+                if not initialize_toolkit(self.user_dir, self.maa_logging):
                     return False, "MaaFW Toolkit 초기화에 실패했습니다."
                 self._toolkit_initialized = True
             if self.is_adb:
@@ -1087,6 +1089,7 @@ class AppRuntime:
                     self._agent_session = AgentSession(
                         specs, self.interface_path, self.user_dir, self.interface,
                         self.controller_config, self.resource_config, self.log_sink._emit,
+                        maa_logging=self.maa_logging,
                     )
                     self._agent_session.start(
                         self.resource, self.controller, self.tasker, cancellation_requested,

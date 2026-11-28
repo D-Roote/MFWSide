@@ -277,7 +277,10 @@ class MonitorCoordinator(QObject):
         super().__init__(window)
         self.window = window
         runtime = window.runtime
-        self.service = MonitoringService(runtime.interface, runtime.resource_config, runtime.user_dir)
+        self.service = MonitoringService(
+            runtime.interface, runtime.resource_config, runtime.user_dir,
+            maa_logging=runtime.maa_logging is True,
+        )
         self.preferences = normalize_connection_preferences(window.settings_panel.config.get("connection"))
         initial = window.settings_panel.controller_settings().get("name")
         self.preset_name = initial if any(p["name"] == initial for p in self.service.presets) else (

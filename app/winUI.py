@@ -1975,6 +1975,7 @@ class MainWindow(QMainWindow):
             "program": self.settings_panel.program_settings(), "settings": self.settings_panel.config,
             "minimize": self.settings_panel.minimize_enabled(),
             "clear_log": self.settings_panel.clear_log_on_start_enabled(),
+            "maa_logging": self.runtime.maa_logging is True,
             "after_actions": self.after_actions.current if any(entry != PROGRAM_LAUNCH_ENTRY for entry, _ in queue) else {},
         })
 

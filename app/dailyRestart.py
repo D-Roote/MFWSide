@@ -132,7 +132,10 @@ def close_window_and_wait(hwnd, cancelled):
 
 
 def restart_windows_program(snapshot, connection, cancelled):
-    service = MonitoringService(snapshot["interface"], snapshot["resource"], snapshot["user_dir"])
+    service = MonitoringService(
+        snapshot["interface"], snapshot["resource"], snapshot["user_dir"],
+        maa_logging=snapshot.get("maa_logging") is True,
+    )
     preset = connection.get("preset") or snapshot["controller"]["name"]
     targets = service.discover(preset, program_settings=snapshot["program"])
     expected = connection.get("target") or {}

@@ -15,6 +15,7 @@ from maa.toolkit import Toolkit
 from app.pg_init import resolve_manual_program_path
 from app.programLaunch import is_shortcut
 from app.adbPolicy import shared_adb_options
+from app.maaLogging import initialize_toolkit
 
 
 def supported_presets(interface, resource_config):
@@ -105,9 +106,10 @@ class PreviewNotReady(RuntimeError):
 
 
 class MonitoringService:
-    def __init__(self, interface, resource_config, user_dir):
+    def __init__(self, interface, resource_config, user_dir, *, maa_logging=None):
         self.presets = supported_presets(interface, resource_config)
         self.user_dir = Path(user_dir)
+        self.maa_logging = maa_logging
         self.controller = None
         self.connected_target = None
         self.targets = []
@@ -149,7 +151,11 @@ class MonitoringService:
 
     def _init_toolkit(self):
         if not self._initialized:
-            if not Toolkit.init_option(str(self.user_dir)):
+            initialized = (
+                Toolkit.init_option(str(self.user_dir)) if self.maa_logging is None
+                else initialize_toolkit(self.user_dir, self.maa_logging)
+            )
+            if not initialized:
                 raise RuntimeError("연결 도구 초기화에 실패했습니다.")
             self._initialized = True
 
