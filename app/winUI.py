@@ -1406,20 +1406,7 @@ class MonitorSectionsWidget(QWidget):
         mime_data = QMimeData()
         mime_data.setData(self.DRAG_MIME, b"1")
         drag.setMimeData(mime_data)
-        preview = QPixmap(max(140, section.width() - 12), 36)
-        preview.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(preview)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setBrush(QColor("#E6F5FC"))
-        painter.setPen(QPen(QColor("#00AEEF"), 1))
-        painter.drawRoundedRect(preview.rect().adjusted(1, 1, -1, -1), 6, 6)
-        painter.setPen(QColor("#1D3150"))
-        painter.drawText(
-            preview.rect().adjusted(12, 0, -12, 0),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            section.property("monitorSectionTitle"),
-        )
-        painter.end()
+        preview = self._section_drag_preview(section)
         drag.setPixmap(preview)
         drag.setHotSpot(QPoint(preview.width() - 18, preview.height() // 2))
 
@@ -1436,6 +1423,24 @@ class MonitorSectionsWidget(QWidget):
             self._dragged_section = None
             self._drag_source = None
             self._clear_drop_target()
+
+    def _section_drag_preview(self, section):
+        dark = getattr(self.window(), "_effective_theme", None) == TitleBarTheme.DARK
+        preview = QPixmap(max(140, section.width() - 12), 36)
+        preview.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(preview)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(QColor("#1E2D46" if dark else "#E6F5FC"))
+        painter.setPen(QPen(QColor("#168FBE" if dark else "#00AEEF"), 1))
+        painter.drawRoundedRect(preview.rect().adjusted(1, 1, -1, -1), 6, 6)
+        painter.setPen(QColor("#E2E8F0" if dark else "#1D3150"))
+        painter.drawText(
+            preview.rect().adjusted(12, 0, -12, 0),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            section.property("monitorSectionTitle"),
+        )
+        painter.end()
+        return preview
 
     def _is_internal_drag(self, event):
         return (
@@ -3003,7 +3008,7 @@ class MainWindow(QMainWindow):
         layout = container.layout()
         if layout is None:
             layout = QVBoxLayout(container)
-        layout.setContentsMargins(6, 4, 4, 8)
+        layout.setContentsMargins(6, 4, 7, 8)
         layout.setSpacing(8)
         return layout
 
