@@ -83,13 +83,13 @@ class SettingsStore:
         )
 
     @staticmethod
-    def _read_json(path):
+    def read_json(path):
         if path is None or not path.exists():
             return None
         try:
             with path.open("r", encoding="utf-8-sig") as file:
                 data = json.load(file)
-        except (ValueError, UnicodeError) as error:
+        except ValueError as error:
             raise ValueError(f"설정 파일을 읽을 수 없습니다. 원본을 확인하세요. {path}") from error
         if not isinstance(data, dict):
             raise ValueError(f"설정 파일의 최상위 값은 객체여야 합니다. {path}")
@@ -100,7 +100,7 @@ class SettingsStore:
         write_json(path, data)
 
     def load(self, default_controller=None):
-        raw_config = self._read_json(self.config_path)
+        raw_config = self.read_json(self.config_path)
         config = deepcopy(DEFAULT_MAA_CONFIG)
 
         if raw_config is not None:
@@ -145,7 +145,7 @@ class SettingsStore:
         if not config["controller"] and isinstance(default_controller, dict):
             config["controller"] = self.serialize_controller(default_controller)
 
-        legacy_config = self._read_json(self.legacy_user_config_path)
+        legacy_config = self.read_json(self.legacy_user_config_path)
         migrated_legacy = None
         if legacy_config is not None and "minimize_enabled" in legacy_config:
             raw_general = raw_config.get("general") if raw_config else None

@@ -32,7 +32,7 @@ from app.controlStyle import install_control_style
 from app.dialogs import confirm_deletion, show_notice
 from app.configIO import write_json
 from app.logPresentation import format_log_message
-from app.settingsUI import AssociatedControlLabel, SettingsPanel
+from app.settingsUI import AssociatedControlLabel, SettingsPanel, SettingsStore
 from app.monitorUI import MonitorCoordinator
 from app.extraFeaturesUI import ExtraFeaturesPanel
 from app.multiExecutionUI import MultiExecutionPanel
@@ -2788,15 +2788,7 @@ class MainWindow(QMainWindow):
             task_dict_by_entry.setdefault(task["entry"], task)
 
         user_config_path = self.runtime.user_dir / "config" / "user_config.json"
-        user_config = {}
-        if user_config_path.exists():
-            try:
-                with open(user_config_path, "r", encoding="utf-8") as f:
-                    user_config = json.load(f)
-                if not isinstance(user_config, dict):
-                    user_config = {}
-            except Exception as e:
-                print(f"설정 파일 로드 실패: {e}")
+        user_config = SettingsStore.read_json(user_config_path) or {}
 
         saved_tasks = user_config.get("tasks", [])
         if not isinstance(saved_tasks, list):
