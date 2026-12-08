@@ -87,11 +87,13 @@ class SettingsStore:
         if path is None or not path.exists():
             return None
         try:
-            with path.open("r", encoding="utf-8") as file:
+            with path.open("r", encoding="utf-8-sig") as file:
                 data = json.load(file)
-        except (OSError, json.JSONDecodeError):
-            return None
-        return data if isinstance(data, dict) else None
+        except (ValueError, UnicodeError) as error:
+            raise ValueError(f"설정 파일을 읽을 수 없습니다. 원본을 확인하세요. {path}") from error
+        if not isinstance(data, dict):
+            raise ValueError(f"설정 파일의 최상위 값은 객체여야 합니다. {path}")
+        return data
 
     @staticmethod
     def _write_json(path, data):
