@@ -130,6 +130,7 @@ class MonitoringService:
         self._user32 = None
         self._original_window_placement = None
         self._placement_hwnd = None
+        self._placement_pid = None
 
     def _window_api(self):
         if self._user32 is None:
@@ -267,6 +268,7 @@ class MonitoringService:
                 raise RuntimeError("사전 연결 창의 원래 상태를 저장하지 못했습니다.")
             self._original_window_placement = placement
             self._placement_hwnd = target.hwnd
+            self._placement_pid = target.pid
         try:
             self.controller = factory()
             job = self.controller.post_connection().wait()
@@ -337,9 +339,9 @@ class MonitoringService:
                 restore.show_cmd = SW_SHOWNOACTIVATE
             elif restore.show_cmd == 2:
                 restore.show_cmd = SW_SHOWMINNOACTIVE
-            if api.IsWindow(self._placement_hwnd) and not api.SetWindowPlacement(
-                self._placement_hwnd, ctypes.byref(restore)
-            ):
+            if (api.IsWindow(self._placement_hwnd) and window_process_info(self._placement_hwnd)[0] == self._placement_pid
+                    and not api.SetWindowPlacement(
+                self._placement_hwnd, ctypes.byref(restore))):
                 raise RuntimeError("사전 연결 창의 원래 상태를 복원하지 못했습니다. 다시 해제하세요.")
             self._original_window_placement = None
             self._placement_hwnd = None

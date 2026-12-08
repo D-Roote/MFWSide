@@ -37,6 +37,7 @@ WIN32_METHOD_DEFAULTS = {
     "mouse": MaaWin32InputMethodEnum.PostMessageWithWindowPos.name,
     "keyboard": MaaWin32InputMethodEnum.PostMessage.name,
 }
+AMBIGUOUS_WINDOW = "대상 창이 여러 개입니다. 모니터링에서 연결 대상을 선택하세요."
 PROGRAM_LAUNCH_ENTRY = "__LaunchProgram"
 PROGRAM_WINDOW_STABLE_SECONDS = 5.0
 PROGRAM_POST_WINDOW_WAIT_SECONDS = 20.0
@@ -761,7 +762,7 @@ class AppRuntime:
                 if matches_program(pid, path, self._window_settings) and (not selected or (hwnd, pid) == selected):
                     candidates.append((item, pid))
             if len(candidates) > 1:
-                return None, "대상 창이 여러 개입니다. 모니터링에서 연결 대상을 선택하세요."
+                return None, AMBIGUOUS_WINDOW
             if candidates:
                 candidate, candidate_pid = candidates[0]
                 if stable_window_seconds <= 0:
@@ -886,7 +887,9 @@ class AppRuntime:
             if is_shortcut(executable_path):
                 if not executable_path.is_file():
                     return False, f"실행 파일을 찾을 수 없습니다: {executable_path}"
-                window, _ = self._find_target_window(self.controller_config)
+                window, message = self._find_target_window(self.controller_config)
+                if message == AMBIGUOUS_WINDOW:
+                    return False, message
                 if window is not None:
                     return True, "대상 프로그램 창이 이미 실행 중입니다."
                 process = launch_shortcut(executable_path, program_settings.get("launch_arguments"))
@@ -900,7 +903,9 @@ class AppRuntime:
                 if len(launch_command) != 2 or not launch_command[1].startswith("steam://run/"):
                     return False, "Steam 설치 정보를 확인할 수 없습니다. 수동 EXE 경로를 지정하세요."
                 # The running Steam client is not the running game.
-                window, _ = self._find_target_window(self.controller_config)
+                window, message = self._find_target_window(self.controller_config)
+                if message == AMBIGUOUS_WINDOW:
+                    return False, message
                 if window is not None:
                     return True, "대상 프로그램 창이 이미 실행 중입니다."
             elif not executable_path.is_file():

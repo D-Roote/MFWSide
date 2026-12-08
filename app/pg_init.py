@@ -1,5 +1,6 @@
 from copy import deepcopy
 import ctypes
+import os
 from pathlib import Path
 import re
 
@@ -294,10 +295,12 @@ def find_auto_program_executable(program_config, drive_roots=None):
         for window in matches:
             hwnd = getattr(window.hwnd, "value", window.hwnd)
             pid, path = window_process_info(hwnd)
+            if pid == os.getpid():
+                continue
             if not pid or not path or not Path(path).is_file() or Path(path).suffix.casefold() != ".exe":
                 return None  # Do not substitute another installation on a permissions failure.
             paths.add(Path(path).resolve())
-        if matches:
+        if paths:
             return next(iter(paths)) if len(paths) == 1 else None
     except (OSError, RuntimeError):
         return None
