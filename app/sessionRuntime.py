@@ -133,6 +133,7 @@ class SessionRuntime(AppRuntime):
         pid, path = window_process_info(hwnd)
         if not pid or pid != target["pid"] or (target.get("process_path") and path.casefold() != target["process_path"].casefold()):
             return None, "대상 창이 종료되거나 변경되었습니다. 다시 연결하세요."
+        self._target_pid = pid
         return SimpleNamespace(hwnd=hwnd), "세션 대상 창을 확인했습니다."
 
     def _launch_program(self, program_settings):

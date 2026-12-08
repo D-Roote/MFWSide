@@ -6,6 +6,7 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import os
 
 import numpy as np
 from maa.controller import AdbController, Win32Controller
@@ -80,6 +81,16 @@ def window_process_info(hwnd):
         finally:
             kernel32.CloseHandle(process)
     return pid.value, path
+
+
+def matches_program(pid, path, settings):
+    if not pid or pid == os.getpid():
+        return False
+    manual = (settings or {}).get("manual_path")
+    if not manual:
+        return True
+    resolved = resolve_manual_program_path(manual)
+    return resolved is not None and (is_shortcut(resolved) or bool(path) and Path(path).resolve() == resolved)
 
 
 @dataclass(frozen=True)
@@ -182,15 +193,8 @@ class MonitoringService:
                 if not hwnd:
                     continue
                 pid, path = window_process_info(hwnd)
-                program = program_settings if isinstance(program_settings, dict) else {}
-                manual_path = program.get("manual_path", "")
-                if path and manual_path:
-                    resolved = resolve_manual_program_path(manual_path)
-                    # A shortcut may start a launcher/URI which delegates to
-                    # another process. Keep the declared window/class filters,
-                    # not an impossible EXE-versus-shortcut path comparison.
-                    if resolved is None or (not is_shortcut(resolved) and Path(path).resolve() != resolved):
-                        continue
+                if not matches_program(pid, path, program_settings):
+                    continue
                 detail = Path(path).name if path else "실행 파일 확인 권한 제한"
                 self.targets.append(ConnectionTarget(
                     str(hwnd), f"{window.window_name} · {detail} · PID {pid}", "Win32",

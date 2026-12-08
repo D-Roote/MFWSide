@@ -2556,6 +2556,10 @@ class MainWindow(QMainWindow):
                            if target.kind == "Adb" and target.key == self.monitor.preferences.get("address")), None)
             if target is not None:
                 program_settings["_adb_target"] = serialize_target(target)
+        for target in self.monitor.targets:
+            if target.kind == "Win32" and target.key == self.monitor.target_key and target.pid:
+                program_settings["_selected_window"] = (target.hwnd, target.pid)
+                break
         if startup_request and self.app_startup.launch_identity:
             program_settings["_startup_launcher"] = dict(self.app_startup.launch_identity)
         self.worker = RuntimeWorker(

@@ -200,6 +200,8 @@ class AppRuntime:
         self._preview_capture_idle.set()
         self._user32 = create_user32()
 
+        self._target_pid = None
+        self._window_settings = {}
         self._target_hwnd = None
         self._original_window_placement = None
         self._window_size_prepared = False
@@ -391,10 +393,18 @@ class AppRuntime:
         return f"[화면 캡처: {screencap_name}{selection_suffix}]"
 
 
+    def _owns_window(self, hwnd):
+        if not self._user32.IsWindow(hwnd):
+            return False
+        if self._target_pid is None:
+            return True
+        from app.monitoring import window_process_info
+        return window_process_info(hwnd)[0] == self._target_pid
+
     def _save_window_placement(self):
         if self._original_window_placement is not None:
             return True
-        if not self._target_hwnd or not self._user32.IsWindow(self._target_hwnd):
+        if not self._target_hwnd or not self._owns_window(self._target_hwnd):
             return False
         placement = WindowPlacement()
         placement.length = ctypes.sizeof(WindowPlacement)
@@ -406,7 +416,7 @@ class AppRuntime:
     def _resize_window_for_task(self, target_client_w=1280, target_client_h=720):
         if self.is_adb:
             return True
-        if not self._target_hwnd or not self._user32.IsWindow(self._target_hwnd):
+        if not self._target_hwnd or not self._owns_window(self._target_hwnd):
             return False
 
         placement = WindowPlacement()
@@ -462,7 +472,7 @@ class AppRuntime:
         if self._minimize_focus_prepared:
             return True
         target_hwnd = getattr(self._target_hwnd, "value", self._target_hwnd)
-        if not target_hwnd or not self._user32.IsWindow(target_hwnd):
+        if not target_hwnd or not self._owns_window(target_hwnd):
             return False
         if cancellation_requested is not None and cancellation_requested():
             return False
@@ -475,7 +485,7 @@ class AppRuntime:
         for attempt in range(WINDOW_MINIMIZE_CHECK_COUNT):
             if cancellation_requested is not None and cancellation_requested():
                 return False
-            if not self._user32.IsWindow(target_hwnd):
+            if not self._owns_window(target_hwnd):
                 return False
             foreground = self._user32.GetForegroundWindow()
             if getattr(foreground, "value", foreground) == target_hwnd:
@@ -489,7 +499,7 @@ class AppRuntime:
         if self.is_adb:
             return minimize_adb_window(self)
         target_hwnd = getattr(self._target_hwnd, "value", self._target_hwnd)
-        if not target_hwnd or not self._user32.IsWindow(target_hwnd):
+        if not target_hwnd or not self._owns_window(target_hwnd):
             return False
 
         # 실제 포커스 준비는 SDK 연결 전에 끝낸다. 콜백에서는 포커스를 변경하지 않는다.
@@ -505,7 +515,7 @@ class AppRuntime:
             return False
 
         for attempt in range(WINDOW_MINIMIZE_CHECK_COUNT):
-            if not self._user32.IsWindow(target_hwnd):
+            if not self._owns_window(target_hwnd):
                 return False
             iconic = bool(self._user32.IsIconic(target_hwnd))
             foreground = self._user32.GetForegroundWindow()
@@ -530,7 +540,7 @@ class AppRuntime:
             restore.show_cmd = SW_SHOWNOACTIVATE
         elif restore.show_cmd == 2:
             restore.show_cmd = SW_SHOWMINNOACTIVE
-        if self._user32.IsWindow(target_hwnd) and not self._user32.SetWindowPlacement(
+        if self._owns_window(target_hwnd) and not self._user32.SetWindowPlacement(
             target_hwnd, ctypes.byref(restore)
         ):
             return False
@@ -541,7 +551,7 @@ class AppRuntime:
 
     def _apply_startup_window_guard(self, hwnd):
         """Make a newly launched window invisible and click-through while it starts."""
-        if not hwnd or not self._user32.IsWindow(hwnd):
+        if not hwnd or not self._owns_window(hwnd):
             return False
 
         guard = self._startup_window_guard
@@ -603,7 +613,7 @@ class AppRuntime:
             return True
 
         hwnd = guard["hwnd"]
-        if not self._user32.IsWindow(hwnd):
+        if not self._owns_window(hwnd):
             self._startup_window_guard = None
             return True
 
@@ -639,7 +649,7 @@ class AppRuntime:
             if cancellation_requested is not None and cancellation_requested():
                 self._restore_startup_window_guard()
                 return False, "프로그램 창 최소화 준비가 취소되었습니다."
-            if not self._user32.IsWindow(window.hwnd):
+            if not self._owns_window(window.hwnd):
                 self._restore_startup_window_guard()
                 return False, "최소화 준비 중 대상 프로그램 창이 종료되었습니다."
             if not self._apply_startup_window_guard(window.hwnd):
@@ -719,14 +729,23 @@ class AppRuntime:
                 return None, "프로그램 창 확인이 취소되었습니다."
             now = time.monotonic()
             windows = Toolkit.find_desktop_windows() or []
-            candidates = [
-                window
-                for window in windows
-                if window_pattern.search(window.window_name or "")
-                and class_pattern.search(getattr(window, "class_name", "") or "")
-            ]
+            from app.monitoring import matches_program, window_process_info
+            selected = self._window_settings.get("_selected_window")
+            if self._program_started_for_session:
+                selected = None
+            candidates = []
+            for item in windows:
+                if not (window_pattern.search(item.window_name or "")
+                        and class_pattern.search(getattr(item, "class_name", "") or "")):
+                    continue
+                hwnd = getattr(item.hwnd, "value", item.hwnd)
+                pid, path = window_process_info(hwnd)
+                if matches_program(pid, path, self._window_settings) and (not selected or (hwnd, pid) == selected):
+                    candidates.append((item, pid))
+            if len(candidates) > 1:
+                return None, "대상 창이 여러 개입니다. 모니터링에서 연결 대상을 선택하세요."
             if candidates:
-                candidate = candidates[0]
+                candidate, candidate_pid = candidates[0]
                 if stable_window_seconds <= 0:
                     window = candidate
                     break
@@ -747,6 +766,7 @@ class AppRuntime:
                 return None, "대상 프로그램 창을 찾지 못했습니다."
             time.sleep(max(0.01, poll_interval_seconds))
 
+        self._target_pid = candidate_pid
         return window, "프로그램 창을 확인했습니다."
 
     def _create_controller(
@@ -976,6 +996,7 @@ class AppRuntime:
         try:
             self.controller_config, self._controller_selection_status = self._select_controller_config(controller_settings)
             self._startup_cancellation_requested = cancellation_requested
+            self._window_settings = program_settings or {}
             self._startup_minimize_requested = minimize_window
             launcher = (program_settings or {}).get("_startup_launcher")
             if (self.is_adb and isinstance(launcher, dict) and type(launcher.get("pid")) is int

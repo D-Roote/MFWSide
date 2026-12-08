@@ -122,6 +122,7 @@ class RuntimeLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.contexts = ExitStack()
         self.addCleanup(self.contexts.close)
+        self.contexts.enter_context(patch("app.monitoring.window_process_info", return_value=(99999, "")))
         self.runtime = make_test_runtime()
         self.runtime._user32 = MagicMock()
         self.runtime._user32.GetForegroundWindow.return_value = 456
@@ -401,6 +402,15 @@ class RuntimeLifecycleTests(unittest.TestCase):
                 message = self.runtime._get_controller_log_message()
                 self.assertEqual(message, f"[화면 캡처: PrintWindow{suffix}]")
                 self.assertNotIn("\n", message)
+
+    def test_ambiguous_windows_require_selection_and_reused_handle_is_rejected(self):
+        windows = [SimpleNamespace(hwnd=n, window_name="Blue Archive") for n in (111, 222)]
+        with patch("app.runtime.Toolkit.find_desktop_windows", return_value=windows):
+            self.assertIsNone(self.runtime._find_target_window()[0])
+            self.runtime._window_settings = {"_selected_window": (222, 99999)}
+            self.assertEqual(self.runtime._find_target_window()[0].hwnd, 222)
+        with patch("app.monitoring.window_process_info", return_value=(777, "")):
+            self.assertFalse(self.runtime._owns_window(222))
 
     def test_app_window_alone_is_not_a_game_window(self):
         windows = [SimpleNamespace(hwnd=111, window_name=WINDOW_TITLE)]
