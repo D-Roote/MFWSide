@@ -56,7 +56,7 @@ def schedule_exit_cleanup():
 
 
 def cleanup_generated_files(paths=PATHS):
-    """Use the same allowlist as manual cleanup; never remove folders/resources."""
+    """Use the same allowlist as manual cleanup; preserve log roots and resource files."""
     user = paths.user_dir
     debug = StorageGroup("debug", "로그", user, user / "debug")
     if not _safe_path(debug, debug.root):

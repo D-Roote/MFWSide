@@ -1,5 +1,6 @@
 """Read-only storage inventory and narrowly scoped, opt-in generated-file cleanup."""
 from dataclasses import dataclass, field
+import errno
 import ctypes
 from ctypes import wintypes
 import os
@@ -33,6 +34,7 @@ class StorageUsage:
     removable_files: int = 0
     checked_at_ns: int = field(default_factory=time.time_ns)
     errors: list = field(default_factory=list)
+    has_empty_log_folder: bool = False
 
 
 @dataclass
@@ -41,6 +43,7 @@ class CleanupResult:
     bytes: int = 0
     skipped: int = 0
     errors: list = field(default_factory=list)
+    folders: int = 0
 
 
 def storage_groups(user_dir, root_dir, app_dir, resource_dir):
@@ -56,7 +59,7 @@ def storage_groups(user_dir, root_dir, app_dir, resource_dir):
               StorageGroup("user_logs", "프로그램 실행 기록", user, user, "shallow")]
     if user.is_dir() and not user.is_symlink():
         for child in sorted(user.iterdir()):
-            if child.name not in {"sessions", "debug", "config", ".cache"} and child.is_dir() and not child.is_symlink():
+            if child.name.casefold() not in {"sessions", "debug", "config", ".cache"} and child.is_dir() and not child.is_symlink():
                 groups.append(StorageGroup("user_" + child.name, "기타 실행 로그", user, child, "logs"))
     groups += [StorageGroup("resource_debug", "작업 로그", resources, resources / "debug"),
                StorageGroup("legacy_debug", "진단 로그 및 오류 화면", root, root / "debug"),
@@ -222,7 +225,7 @@ def _eligible(group, path):
     return suffix in DEBUG_SUFFIXES
 
 
-def _files(group, errors, cancelled):
+def _files(group, errors, cancelled, visit_directory=None):
     if not _safe_path(group, group.root):
         errors.append("연결된 폴더(심볼릭 링크/정션)는 조회·삭제하지 않습니다.")
         return
@@ -235,6 +238,8 @@ def _files(group, errors, cancelled):
         if cancelled():
             return
         current = Path(directory)
+        if visit_directory and current != group.root:
+            visit_directory(current, not subdirs and not filenames)
         subdirs[:] = [name for name in subdirs
                      if name.casefold() not in {".cache", ".git", ".venv", "venv"}
                      and not (current / name / "pyvenv.cfg").exists()
@@ -248,6 +253,10 @@ def _files(group, errors, cancelled):
                     yield path, path.stat(follow_symlinks=False)
                 except OSError as error:
                     onerror(error)
+
+
+def _log_tree(group):
+    return group.kind in {"debug", "sessions"} or group.key == "legacy_logs"
 
 
 def _protected(path, protected):
@@ -265,7 +274,11 @@ def scan_storage(groups, user_dir, cancelled=lambda: False, *, after_exit=False)
         usage = StorageUsage(group)
         try:
             live = [*protected, *_active_runs(group, protect_discovery=not after_exit)]
-            for path, info in _files(group, usage.errors, cancelled):
+            def inspect_folder(path, empty):
+                if empty and not _protected(path, live):
+                    usage.has_empty_log_folder = True
+
+            for path, info in _files(group, usage.errors, cancelled, inspect_folder if _log_tree(group) else None):
                 usage.bytes += info.st_size
                 usage.files += 1
                 if not _protected(path, live):
@@ -288,7 +301,16 @@ def cleanup_storage(usages, user_dir, cancelled=lambda: False, *, after_exit=Fal
         group = usage.group
         try:
             live = [*protected, *_active_runs(group, protect_discovery=not after_exit)]
-            for path, info in _files(group, result.errors, cancelled):
+            folders = []
+
+            def collect_folder(path, _empty):
+                if _protected(path, live):
+                    return
+                info = path.stat(follow_symlinks=False)
+                if info.st_mtime_ns <= usage.checked_at_ns and not _is_reparse(info):
+                    folders.append((path, info))
+
+            for path, info in _files(group, result.errors, cancelled, collect_folder if _log_tree(group) else None):
                 if cancelled():
                     break
                 if _protected(path, live) or info.st_mtime_ns > usage.checked_at_ns:
@@ -306,6 +328,18 @@ def cleanup_storage(usages, user_dir, cancelled=lambda: False, *, after_exit=Fal
                 except OSError as error:
                     if len(result.errors) < 20:
                         result.errors.append(f"{path.name}: {error}")
+            for folder, original in reversed(folders):
+                if cancelled():
+                    break
+                try:
+                    if _safe_path(group, folder) and os.path.samestat(original, folder.stat(follow_symlinks=False)):
+                        folder.rmdir()
+                        result.folders += 1
+                except FileNotFoundError:
+                    continue
+                except OSError as error:
+                    if error.errno not in (errno.ENOTEMPTY, errno.EEXIST) and len(result.errors) < 20:
+                        result.errors.append(str(error))
         except OSError as error:
             result.errors.append(str(error))
     return result

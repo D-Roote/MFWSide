@@ -246,7 +246,7 @@ class ManagementPanel(QWidget):
         folders = "\n".join(usage.group.label for usage in selected)
         size = format_size(sum(usage.removable_bytes for usage in selected))
         if confirm_deletion(self, "로그 영구 삭제",
-                            f"다음 폴더의 로그·오류 이미지·캐시를 영구 삭제합니다.\n정리 가능 용량: {size}\n\n{folders}\n\n"
+                            f"다음 폴더의 로그·오류 이미지·캐시와 비어 있는 로그 하위 폴더를 영구 삭제합니다.\n정리 가능 용량: {size}\n\n{folders}\n\n"
                             "휴지통으로 이동하지 않으며 복구할 수 없습니다.\n\n계속하시겠습니까?",
                             right_padding=24) != QMessageBox.StandardButton.Yes:
             return
@@ -279,9 +279,9 @@ class ManagementPanel(QWidget):
         if worker.error:
             self.set_status("관리 작업 실패: " + worker.error)
         elif worker.usages is None and worker.result is not None:
-            # Zero-byte/protected-only folders are not cleanup candidates. Keep
+            # Include empty log folders even if they reclaim no file bytes. Keep
             # the complete scan for totals and access-error reporting below.
-            self.usages = [usage for usage in worker.result if usage.removable_bytes > 0]
+            self.usages = [usage for usage in worker.result if usage.removable_bytes > 0 or usage.has_empty_log_folder]
             sort_column = self.tree.sortColumn()
             sort_order = self.tree.header().sortIndicatorOrder()
             self.tree.blockSignals(True)
@@ -301,7 +301,7 @@ class ManagementPanel(QWidget):
                                 + (f" {errors}개 폴더는 접근 제한이 있어 일부 조회되지 않았습니다." if errors else ""))
         elif worker.result is not None:
             result = worker.result
-            self.set_status(f"{result.files}개 파일, {format_size(result.bytes)} 삭제 완료. 보호·갱신 파일 {result.skipped}개 제외."
+            self.set_status(f"파일 {result.files}개, 빈 폴더 {result.folders}개, {format_size(result.bytes)} 삭제 완료. 보호·갱신 파일 {result.skipped}개 제외."
                                 + ("\n삭제하지 못한 항목: " + "\n".join(result.errors) if result.errors else ""))
             self.usages = []
             self.tree.clear()

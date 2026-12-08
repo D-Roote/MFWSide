@@ -114,6 +114,36 @@ class StorageManagementTests(unittest.TestCase):
         self.assertEqual(report.files, 0)
         self.assertTrue(live.exists() and log.exists() and discovery.exists())
 
+    def test_prune_empty_log_descendants_only(self):
+        from app.exitCleanup import cleanup_generated_files
+        from app.paths import ApplicationPaths
+        for automatic in (False, True):
+            with self.subTest(automatic=automatic):
+                log = self.put("user/debug/agents/ended/agent.log")
+                empty = self.user / "debug" / "already-empty"
+                empty.mkdir()
+                saved = self.put("user/debug/keep/result.json")
+                active = self.put(f"user/Sessions/live/run/python_fault_{os.getpid()}.log")
+                active_folder = active.parent / "debug"
+                active_folder.mkdir(exist_ok=True)
+                source = self.root / "app/empty-package"
+                source.mkdir(parents=True, exist_ok=True)
+                if automatic:
+                    report = cleanup_generated_files(ApplicationPaths(self.root, self.root / "app"))
+                else:
+                    groups = storage_groups(self.user, self.root, self.root / "app", self.root / "resource")
+                    usages = scan_storage(groups, self.user)
+                    self.assertTrue(next(u for u in usages if u.group.key == "debug").has_empty_log_folder)
+                    report = cleanup_storage(usages, self.user)
+                self.assertFalse(report.errors)
+                self.assertEqual(report.folders, 3)
+                self.assertFalse(log.parent.parent.exists())
+                self.assertFalse(empty.exists())
+                self.assertTrue((self.user / "debug").is_dir())
+                self.assertTrue(saved.is_file())
+                self.assertTrue(active_folder.is_dir())
+                self.assertTrue(source.is_dir())
+
     def test_inactive_pid_run_can_be_cleaned(self):
         marker = self.put("user/sessions/old/run/python_fault_12345.log")
         self.put("user/sessions/old/run/debug/maafw.log")
