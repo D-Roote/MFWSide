@@ -3619,7 +3619,10 @@ class UILifecycleTests(unittest.TestCase):
         self.assertEqual(config["program"]["manual_path"], str(install_directory))
 
         panel.program_apply_button.click()
-        QTest.qWait(180)
+        for _ in range(100):
+            if panel.program_active_status_container.isHidden():
+                break
+            QTest.qWait(20)
         settings = panel.program_settings()
         self.assertEqual(settings["manual_path"], "")
         self.assertEqual(panel.program_path_input.text(), "")
