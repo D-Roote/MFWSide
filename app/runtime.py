@@ -405,6 +405,11 @@ class AppRuntime:
         from app.monitoring import window_process_info
         return window_process_info(hwnd)[0] == self._target_pid
 
+    def minimize_diagnostic(self):
+        foreground = self._user32.GetForegroundWindow()
+        target = getattr(self._target_hwnd, "value", self._target_hwnd)
+        return f"대상 HWND {target}, PID {self._target_pid}, 전경 HWND {foreground}"
+
     def lower_hidden_game_window(self):
         # Before Windows activates the next window, lower only the SDK-hidden
         # game. A later intentional activation still restores it normally.
@@ -413,7 +418,8 @@ class AppRuntime:
             return
         api = self._user32
         mask = WS_EX_LAYERED | WS_EX_TRANSPARENT
-        if api.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & mask != mask:
+        style = api.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+        if style & 0x0008 or style & mask != mask:  # Preserve WS_EX_TOPMOST.
             return
         color, alpha, flags = wintypes.DWORD(), ctypes.c_ubyte(255), wintypes.DWORD()
         if (api.GetLayeredWindowAttributes(hwnd, ctypes.byref(color), ctypes.byref(alpha), ctypes.byref(flags))

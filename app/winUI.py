@@ -1944,6 +1944,8 @@ class MainWindow(QMainWindow):
             if msg.message == 0x0112 and msg.wParam & 0xFFF0 == 0xF020:  # WM_SYSCOMMAND / SC_MINIMIZE
                 worker = getattr(self, "worker", None)
                 if worker is not None and worker.minimize_window:
+                    if self.diagnostic_logs_enabled:
+                        self.append_log(f"실행기 최소화 요청 · {self.runtime.minimize_diagnostic()}")
                     self.runtime.lower_hidden_game_window()
         return super().nativeEvent(event_type, message)
 
@@ -1951,6 +1953,10 @@ class MainWindow(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
             self._schedule_ui_state_save()
+            worker = getattr(self, "worker", None)
+            if self.isMinimized() and worker is not None and worker.minimize_window and self.diagnostic_logs_enabled:
+                self.append_log(f"실행기 최소화 직후 · {self.runtime.minimize_diagnostic()}")
+
 
     def setup_connections(self):
         self.ui.endSettingBtn.clicked.connect(self.show_after_actions)
