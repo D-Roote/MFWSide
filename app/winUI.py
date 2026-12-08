@@ -8,6 +8,7 @@ import ctypes
 import json
 import re
 import sys
+import threading
 
 from ctypes import wintypes
 
@@ -1937,6 +1938,15 @@ class MainWindow(QMainWindow):
         super().moveEvent(event)
         self._schedule_ui_state_save()
 
+    def nativeEvent(self, event_type, message):
+        if event_type == b"windows_generic_MSG":
+            msg = wintypes.MSG.from_address(int(message))
+            if msg.message == 0x0112 and msg.wParam & 0xFFF0 == 0xF020:  # WM_SYSCOMMAND / SC_MINIMIZE
+                worker = getattr(self, "worker", None)
+                if worker is not None and worker.minimize_window:
+                    self.runtime.lower_hidden_game_window()
+        return super().nativeEvent(event_type, message)
+
     def changeEvent(self, event):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
@@ -2576,7 +2586,13 @@ class MainWindow(QMainWindow):
 
         self.runtime.log_sink.set_log_callback(self.worker.log.emit)
 
+        gate = threading.Event()
+        self.worker.start_gate = gate
         self.worker.start()
+        try:
+            self._minimize_app_after_task_start()
+        finally:
+            gate.set()
 
         self.isRunning = True
         self.multi_panel.refresh()
@@ -2589,7 +2605,6 @@ class MainWindow(QMainWindow):
 
         self.set_options_locked(True)
         self._refresh_after_action_summary()
-        self._minimize_app_after_task_start()
 
     def _minimize_app_after_task_start(self):
         # A one-shot UI action, independent of target-window minimization.
@@ -3710,6 +3725,7 @@ class RuntimeWorker(QThread):
         super().__init__()
         self.runtime = runtime
         self.execution_queue = execution_queue
+        self.start_gate = None
         self.minimize_window = minimize_window
         self.controller_settings = controller_settings
         self.program_settings = program_settings
@@ -3720,6 +3736,8 @@ class RuntimeWorker(QThread):
 
     def run(self):
         try:
+            if self.start_gate is not None:
+                self.start_gate.wait()
             initialized, init_message = self.runtime.initialize(
                 self.controller_settings,
                 program_settings=self.program_settings,

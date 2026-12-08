@@ -17,6 +17,22 @@ class MinimizeFocusTests(unittest.TestCase):
         self.api.IsIconic.return_value = False
         self.api.GetForegroundWindow.return_value = 789
 
+    def test_lower_only_owned_fully_transparent_game_without_activation(self):
+        from app.runtime import WS_EX_TRANSPARENT, WS_EX_LAYERED, LWA_ALPHA
+        self.runtime._target_pid = 123
+        self.api.GetWindowLongPtrW.return_value = WS_EX_TRANSPARENT | WS_EX_LAYERED
+        for owner, alpha, expected in [(456, 0, False), (123, 255, False), (123, 0, True)]:
+            def attributes(hwnd, color, opacity, flags):
+                opacity._obj.value = alpha
+                flags._obj.value = LWA_ALPHA
+                return True
+            self.api.GetLayeredWindowAttributes.side_effect = attributes
+            self.api.SetWindowPos.reset_mock()
+            with patch("app.monitoring.window_process_info", return_value=(owner, "")):
+                self.runtime.lower_hidden_game_window()
+            self.assertEqual(self.api.SetWindowPos.called, expected)
+        self.api.SetWindowPos.assert_called_once_with(42, 1, 0, 0, 0, 0, 0x13)
+
     def activate(self, hwnd):
         self.api.GetForegroundWindow.return_value = hwnd
         return True

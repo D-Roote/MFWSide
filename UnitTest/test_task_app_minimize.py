@@ -98,10 +98,11 @@ class TaskAppMinimizeTests(unittest.TestCase):
         self.enable_app_minimize()
         events = []
         worker = MagicMock()
-        worker.start.side_effect = lambda: events.append("start")
+        worker.start.side_effect = lambda: events.append(("start", worker.start_gate.is_set()))
         with patch.object(self.window, "showMinimized", side_effect=lambda: events.append("minimize")):
             self.start_mock_task(worker)
-        self.assertEqual(events, ["start", "minimize"])
+        self.assertEqual(events, [("start", False), "minimize"])
+        self.assertTrue(worker.start_gate.is_set())
         self.assertTrue(self.window.isRunning)
 
     def test_default_off_keeps_app_visible_even_when_target_minimize_is_on(self):

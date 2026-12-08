@@ -117,6 +117,9 @@ def create_user32():
     user32.IsWindow.restype = wintypes.BOOL
     user32.IsIconic.argtypes = [wintypes.HWND]
     user32.IsIconic.restype = wintypes.BOOL
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                    ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    user32.SetWindowPos.restype = wintypes.BOOL
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.ShowWindow.restype = wintypes.BOOL
     user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
@@ -400,6 +403,21 @@ class AppRuntime:
             return True
         from app.monitoring import window_process_info
         return window_process_info(hwnd)[0] == self._target_pid
+
+    def lower_hidden_game_window(self):
+        # Before Windows activates the next window, lower only the SDK-hidden
+        # game. A later intentional activation still restores it normally.
+        hwnd = self._target_hwnd
+        if not hwnd or not self._target_pid or not self._owns_window(hwnd):
+            return
+        api = self._user32
+        mask = WS_EX_LAYERED | WS_EX_TRANSPARENT
+        if api.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & mask != mask:
+            return
+        color, alpha, flags = wintypes.DWORD(), ctypes.c_ubyte(255), wintypes.DWORD()
+        if (api.GetLayeredWindowAttributes(hwnd, ctypes.byref(color), ctypes.byref(alpha), ctypes.byref(flags))
+                and flags.value & LWA_ALPHA and alpha.value == 0):
+            api.SetWindowPos(hwnd, 1, 0, 0, 0, 0, 0x0013)  # HWND_BOTTOM, NOMOVE | NOSIZE | NOACTIVATE
 
     def _save_window_placement(self):
         if self._original_window_placement is not None:
