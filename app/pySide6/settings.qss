@@ -185,7 +185,7 @@ QListWidget#extraNavigation::item:hover {
 QListWidget#settingsNavigation::item:selected,
 QListWidget#extraNavigation::item:selected {
     background-color: #DDEFF8;
-    color: #0284C7;
+    color: #075978;
     font-weight: bold;
 }
 
@@ -368,4 +368,16 @@ QComboBox#settingsComboBox QAbstractItemView {
     selection-background-color: #00AEEF;
     selection-color: #FFFFFF;
     outline: none;
+}
+
+QPushButton#monitorActionButton[primaryAction="true"]:enabled {
+    background-color: #08759A;
+    color: white;
+    border-color: #08759A;
+}
+QPushButton#monitorActionButton[primaryAction="true"]:enabled:hover {
+    background-color: #086484;
+}
+QPushButton#monitorActionButton[primaryAction="true"]:enabled:pressed {
+    background-color: #074F6A;
 }

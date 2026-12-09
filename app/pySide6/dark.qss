@@ -231,7 +231,8 @@ QPushButton#dashboardNavButton:checked,
 QPushButton#extraFeaturesNavButton:checked,
 QPushButton#settingsNavButton:checked {
     background-color: #24445F;
-    color: #63D2F5;
+    border-bottom-color: #63D2F5;
+    color: #A0E5FA;
 }
 
 QWidget#_1_settingStartWidget,
@@ -290,12 +291,18 @@ QFrame#taskListSeparator {
     background-color: #30415E;
 }
 
+QPushButton#taskResetButton {
+    qproperty-icon: url(maabaicons:actions/refresh.svg);
+}
+QPushButton#taskAddButton {
+    color: #D7E6EF;
+}
 QWidget#taskListFooter {
-    background-color: #168FBE;
+    background-color: #293C53;
 }
 
 QWidget#taskListFooter[groupHovered="true"]:!disabled {
-    background-color: #1AA6D8;
+    background-color: #364D67;
 }
 
 QWidget#taskListFooter:disabled {
@@ -636,4 +643,19 @@ QComboBox#settingsComboBox QAbstractItemView {
     border-color: #405474;
     selection-background-color: #168FBE;
     selection-color: #F5F9FD;
+}
+
+QPushButton#workStartBtn:enabled,
+QPushButton#monitorActionButton[primaryAction="true"]:enabled {
+    background-color: #76CCE6;
+    color: #102B3A;
+    border-color: #76CCE6;
+}
+QPushButton#workStartBtn:enabled:hover,
+QPushButton#monitorActionButton[primaryAction="true"]:enabled:hover {
+    background-color: #A1DFF0;
+}
+QPushButton#workStartBtn:enabled:pressed,
+QPushButton#monitorActionButton[primaryAction="true"]:enabled:pressed {
+    background-color: #58B4D1;
 }

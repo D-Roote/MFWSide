@@ -395,6 +395,7 @@ class MultiExecutionPanel(QWidget):
         tools.addWidget(description)
         buttons = QHBoxLayout()
         self.start_all = QPushButton("일괄 실행")
+        self.start_all.setProperty("primaryAction", True)
         self.stop_all = QPushButton("일괄 중지")
         self.delete_all = QPushButton("인스턴스 일괄 삭제")
         self.add_button = QPushButton("인스턴스 추가")

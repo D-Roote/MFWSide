@@ -1256,13 +1256,26 @@ class MonitorDragHandle(QLabel):
     """모니터링 섹션의 전용 손잡이에서 드래그를 시작한다."""
 
     def __init__(self, sections, section):
-        super().__init__("⋮⋮", section)
+        super().__init__(section)
+        self.setFixedWidth(24)
+        self.setToolTip("드래그하여 모니터링 순서 변경")
         self.sections = sections
         self.section = section
         self.setObjectName("monitorDragHandle")
         self.setAccessibleName("모니터링 영역 순서 변경")
         self.setCursor(Qt.CursorShape.OpenHandCursor)
         self._press_position = None
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self.palette().color(self.foregroundRole()))
+        center = self.rect().center()
+        for x in (-3, 2):
+            for y in (-6, -1, 4):
+                painter.drawEllipse(center.x() + x, center.y() + y, 3, 3)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
