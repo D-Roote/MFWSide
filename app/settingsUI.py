@@ -306,14 +306,14 @@ class SettingsPanel(QWidget):
         self.detail_layout.setSpacing(14)
 
         general, general_layout = self._create_section(
-            "일반", "작업 실행과 편집 동작을 설정합니다."
+            "일반", "작업 실행 및 편집"
         )
         self.minimize_checkbox = QCheckBox()
         self.minimize_checkbox.setObjectName("settingsCheckbox")
         self._add_setting_row(
             general_layout,
             "작업 실행 시 최소화",
-            "작업을 시작할 때 대상 프로그램 창을 최소화합니다.",
+            "대상 프로그램 창을 최소화합니다.",
             self.minimize_checkbox,
             control_right_margin=12,
         )
@@ -323,7 +323,7 @@ class SettingsPanel(QWidget):
         self.task_minimize_app_row = self._add_setting_row(
             general_layout,
             "작업 실행 시 앱 최소화",
-            "작업을 시작할 때 이 앱의 창을 한 번 최소화합니다.",
+            "이 앱의 창을 한 번만 최소화합니다.",
             self.task_minimize_app_checkbox,
             control_right_margin=12,
         )
@@ -332,7 +332,7 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             general_layout,
             "자동 실행 작업",
-            "작업 시작 전 대상 프로그램을 자동 실행하는 작업을 목록 최상단에 표시합니다.",
+            "목록 맨 위에 대상 프로그램 실행 작업을 표시합니다.",
             self.program_launch_checkbox,
             control_right_margin=12,
         )
@@ -342,8 +342,8 @@ class SettingsPanel(QWidget):
             general_layout,
             "작업 중 옵션 편집",
             (
-                "실행 중에도 작업 활성화, 순서, 세부 옵션 등 모든 실행 옵션을 "
-                "편집합니다. 변경 사항은 다음 실행부터 적용됩니다."
+                "실행 중 바꾼 작업 선택·순서·옵션은 "
+                "다음 실행부터 적용됩니다."
             ),
             self.runtime_edit_checkbox,
             control_right_margin=12,
@@ -353,7 +353,7 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             general_layout,
             "작업 시작 시 로그 초기화",
-            "새로운 작업을 시작할 때 이전 실행의 로그를 비웁니다.",
+            "이전 실행 로그를 비웁니다.",
             self.clear_log_checkbox,
             control_right_margin=12,
         )
@@ -366,10 +366,10 @@ class SettingsPanel(QWidget):
         self.startup_checkboxes = {}
         self.startup_rows = {}
         for key, title, description in (
-            ("launch_on_login", "", "현재 Windows 사용자 로그인 시 이 앱을 실행합니다."),
-            ("minimize_app", "", "앱을 실행한 뒤 이 앱의 창을 최소화합니다."),
-            ("auto_start_tasks", "", "앱을 실행된 후 현재 작업을 자동으로 실행합니다."),
-            ("launch_program", "", "아래 경로로 프로그램을 실행합니다. ADB에서는 앱플레이어를 실행하며 게임 앱은 파이프라인에서 실행합니다."),
+            ("launch_on_login", "", "현재 사용자가 Windows에 로그인하면 실행합니다."),
+            ("minimize_app", "", "앱이 열리면 창을 최소화합니다."),
+            ("auto_start_tasks", "", "앱을 열면 지정한 시간 뒤 현재 작업을 시작합니다."),
+            ("launch_program", "", "지정한 경로로 실행합니다. ADB는 앱플레이어를 열고, 게임은 파이프라인이 실행합니다."),
         ):
             checkbox = QCheckBox()
             checkbox.setObjectName("settingsCheckbox")
@@ -410,7 +410,7 @@ class SettingsPanel(QWidget):
         self.program_path_title = QLabel("프로그램 경로 설정")
         self.program_path_title.setObjectName("settingsRowTitle")
         program_layout.addWidget(self.program_path_title)
-        self.program_path_description = QLabel("일부 기능을 사용하기 위해서는 대상 프로그램의 경로를 지정해야 합니다.")
+        self.program_path_description = QLabel("자동 실행과 일일 재시작에 사용할 경로를 지정하세요.")
         self.program_path_description.setObjectName("settingsRowDescription")
         self.program_path_description.setWordWrap(True)
         program_layout.addWidget(self.program_path_description)
@@ -482,17 +482,17 @@ class SettingsPanel(QWidget):
         self.program_extra_input.setObjectName("programPathInput")
         self.program_extra_input.setPlaceholderText('예: --profile "사용자 1"')
         self.program_extra_input.setMinimumWidth(240)
-        self.program_extra_row = self._add_setting_row(program_layout, "추가 인수", "수동 경로에 포함한 인수 뒤에 추가합니다. 바로가기 자체의 인수는 유지합니다.", self.program_extra_input)
+        self.program_extra_row = self._add_setting_row(program_layout, "추가 인수", "수동 경로의 인수 뒤에 덧붙입니다. 바로가기 인수는 유지합니다.", self.program_extra_input)
         self.program_extra_row.setProperty("joinedProgramRow", True)
         self.program_extra_row.layout().setContentsMargins(0, 8, 0, 8)
         self.startup_wait_spin = NoWheelSpinBox()
         self.startup_wait_spin.setObjectName("settingsSpinBox")
         self.startup_wait_spin.setRange(0, 3600)
         self.startup_wait_spin.setSuffix(" 초")
-        self.startup_wait_row = self._add_setting_row(program_layout, "앱플레이어 실행 대기", "ADB 앱플레이어 실행 요청 후 로딩을 기다릴 시간입니다.", self.startup_wait_spin)
+        self.startup_wait_row = self._add_setting_row(program_layout, "앱플레이어 실행 대기", "ADB 앱플레이어 실행 후 로딩 대기 시간입니다.", self.startup_wait_spin)
         self.restart_connection_checkbox = QCheckBox()
         self.restart_connection_checkbox.setObjectName("settingsCheckbox")
-        self.restart_row = self._add_setting_row(program_layout, "연결 실패 시 앱플레이어 재시작", "이 세션에서 직접 실행한 프로세스에 정상 종료를 요청하고 1회 재연결합니다. 런처가 다른 프로세스로 넘기거나 종료를 거부하면 생략합니다.", self.restart_connection_checkbox, control_right_margin=12)
+        self.restart_row = self._add_setting_row(program_layout, "연결 실패 시 앱플레이어 재시작", "이 세션에서 실행한 앱플레이어에 정상 종료를 요청한 뒤 한 번 재연결합니다. 실행이 다른 프로세스로 넘어가거나 종료가 거부되면 건너뜁니다.", self.restart_connection_checkbox, control_right_margin=12)
         self.restart_connection_checkbox.setAccessibleName("연결 실패 시 앱플레이어 재시작")
         self.startup_warning_divider = self._add_section_divider(program_layout)
         self.startup_warning = QLabel("시작 동작·최소화·재시작은 일부 프로그램이나 바로가기에서 적용되지 않을 수 있습니다.")
@@ -501,7 +501,7 @@ class SettingsPanel(QWidget):
         program_layout.addWidget(self.startup_warning)
 
         controller, controller_layout = self._create_section(
-            "컨트롤러", "실행에 사용할 컨트롤러를 선택합니다."
+            "컨트롤러", "작업에 사용할 연결 방식"
         )
         self.controller_combo = PopupOnlyWheelComboBox()
         self.controller_combo.setObjectName("settingsComboBox")
@@ -526,7 +526,7 @@ class SettingsPanel(QWidget):
         self._connection_layout = controller_layout
 
         appearance, appearance_layout = self._create_section(
-            "외관", "애플리케이션의 표시 방식을 설정합니다."
+            "외관", "앱 테마"
         )
         self.theme_combo = PopupOnlyWheelComboBox()
         self.theme_combo.setObjectName("settingsComboBox")
@@ -540,11 +540,11 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             appearance_layout,
             "색상 모드",
-            "애플리케이션 전체와 Windows 제목 표시줄의 색상을 변경합니다.",
+            "앱과 Windows 제목 표시줄에 적용합니다.",
             self.theme_combo,
         )
 
-        _management, management_layout = self._create_section("관리", "사용자 설정을 초기화하고 누적된 로그와 캐시를 정리합니다.")
+        _management, management_layout = self._create_section("관리", "로그·캐시 정리 및 설정 초기화")
         self.management = ManagementPanel(self)
         management_layout.addWidget(self.management)
         cleanup_layout = self.management.layout()
@@ -555,9 +555,9 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             management_layout,
             "MaaFW 로그 기록",
-            "상세 로그와 오류 화면을 파일로 저장합니다. 기본값은 꺼짐입니다. "
-            "끄면 SSD 쓰기와 디스크 사용량이 줄지만 네이티브 오류 진단 기록이 남지 않습니다. "
-            "변경은 다음 앱 실행부터 적용됩니다.",
+            "진단 로그와 오류 화면을 저장합니다(기본 꺼짐). "
+            "끄면 디스크 쓰기와 사용 공간이 줄고 네이티브 오류 기록은 남지 않습니다. "
+            "다음 앱 실행부터 적용됩니다.",
             self.maa_logging_checkbox,
             control_right_margin=12,
         )
@@ -567,7 +567,7 @@ class SettingsPanel(QWidget):
         self.auto_cleanup_row = self._add_setting_row(
             management_layout,
             "자동 로그 정리",
-            "앱이 종료될 때 모든 로그와 캐시를 같이 정리합니다.",
+            "앱 종료 시 로그와 캐시를 정리합니다.",
             self.auto_cleanup_checkbox,
             control_right_margin=12,
         )
@@ -601,8 +601,8 @@ class SettingsPanel(QWidget):
         self.app_title = display_name(title)
         self.startup_section.description_label.setTextFormat(Qt.TextFormat.PlainText)
         self.startup_section.description_label.setText(
-            f"{self.app_title} 시작 동작과 자동 실행할 대상 프로그램을 설정합니다.\n"
-            f"변경한 시작 동작은 다음 {self.app_title} 실행부터 적용됩니다.")
+            f"{self.app_title} 시작 동작과 자동 실행 대상\n"
+            f"시작 동작은 다음 {self.app_title} 실행부터 적용됩니다.")
         labels = {
             "launch_on_login": f"시스템 시작 시 {self.app_title} 실행",
             "minimize_app": f"{self.app_title} 실행 후 최소화",

@@ -105,7 +105,7 @@ class ManagementUITests(unittest.TestCase):
         self.assertTrue(settings.auto_cleanup_on_exit_enabled())
         row = settings.auto_cleanup_row
         self.assertEqual(row.title_label.text(), "자동 로그 정리")
-        self.assertEqual(row.description_label.text(), "앱이 종료될 때 모든 로그와 캐시를 같이 정리합니다.")
+        self.assertEqual(row.description_label.text(), "앱 종료 시 로그와 캐시를 정리합니다.")
         section_layout = settings._section_widgets["management"].layout()
         self.assertIs(row.parentWidget(), settings._section_widgets["management"])
         self.assertEqual(section_layout.indexOf(row) + 1,

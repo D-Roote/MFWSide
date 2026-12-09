@@ -55,7 +55,7 @@ class ExtraFeaturesPanel(QWidget):
         title.setObjectName("settingsSectionTitle")
         card_layout.addWidget(title)
         description = QLabel(
-            "추가 기능에 대한 건의는 GitHub Issue로 남겨주세요.", card)
+            "기능 제안은 GitHub Issues에 남겨 주세요.", card)
         description.setObjectName("settingsSectionDescription")
         description.setWordWrap(True)
         card_layout.addWidget(description)

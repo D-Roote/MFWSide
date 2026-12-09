@@ -169,7 +169,7 @@ class ManagementPanel(QWidget):
         reset_layout.setColumnStretch(0, 1)
         reset_title = QLabel("모든 설정 초기화")
         reset_title.setObjectName("settingsRowTitle")
-        reset_description = QLabel("작업·옵션·연결·창 배치 등 모든 사용자 설정을 기본값으로 돌립니다. 초기화 후 앱이 종료됩니다.")
+        reset_description = QLabel("작업·연결·창 배치 등 모든 설정을 기본값으로 돌립니다. 초기화 후 앱이 종료됩니다.")
         reset_description.setObjectName("settingsRowDescription")
         reset_description.setWordWrap(True)
         reset_layout.addWidget(reset_title, 0, 0)

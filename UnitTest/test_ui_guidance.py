@@ -36,7 +36,7 @@ class UIGuidanceTests(unittest.TestCase):
         overview = self.window.extra_features_panel.findChild(QWidget, "extraFeatureOverview")
         labels = overview.findChildren(QLabel, "settingsSectionDescription")
         self.assertEqual([label.text() for label in labels],
-                         ["추가 기능에 대한 건의는 GitHub Issue로 남겨주세요."])
+                         ["기능 제안은 GitHub Issues에 남겨 주세요."])
 
     def test_empty_win32_discovery_explains_only_program_execution(self):
         self._assert_empty_discovery("대상이 없습니다. 프로그램 실행 상태를 확인하세요.")
