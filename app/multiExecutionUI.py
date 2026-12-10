@@ -389,7 +389,7 @@ class MultiExecutionPanel(QWidget):
         title = QLabel("다중 실행")
         title.setObjectName("settingsSectionTitle")
         tools.addWidget(title)
-        description = QLabel("연결 대상과 작업(현재 목록 또는 프리셋)은 인스턴스별로 선택하고, 나머지 설정은 공유합니다.")
+        description = QLabel("인스턴스별로 연결 대상과 작업을 선택합니다(현재 작업 목록 또는 프리셋). 나머지 설정은 공유합니다.")
         description.setObjectName("settingsSectionDescription")
         description.setWordWrap(True)
         tools.addWidget(description)

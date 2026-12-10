@@ -52,7 +52,7 @@ class AfterActionPanel(QWidget):
         self.once_checkbox = OpticalCheckBox("이번에만")
         self.once_checkbox.setObjectName("afterActionChoice")
         self.once_checkbox.setMinimumHeight(28)
-        self.once_checkbox.setToolTip("이후 변경은 다음 정상 완료에만 적용합니다. 재실행 시 기존 영구 설정으로 돌아옵니다.")
+        self.once_checkbox.setToolTip("변경 사항은 다음 작업 정상 완료 시 한 번만 적용됩니다. 앱을 다시 실행하면 기존 설정으로 돌아옵니다.")
         root.addWidget(self.once_checkbox)
         self.controls = {}
         self._title(root, "프로그램")

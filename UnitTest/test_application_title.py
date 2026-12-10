@@ -69,7 +69,7 @@ class InterfaceTitleUITests(unittest.TestCase):
         window.runtime.interface.update(label="리소스 표시 이름", title="별도 실행 앱")
         window._apply_interface_titles()
         panel = window.settings_panel
-        self.assertIn("다음 별도 실행 앱 실행", panel.startup_section.description_label.text())
+        self.assertIn("별도 실행 앱 시작 동작과 자동 실행 대상", panel.startup_section.description_label.text())
         for key, row in panel.startup_rows.items():
             if key == "daily_restart":
                 self.assertEqual(row.title_label.text(), "일일 초기화 재시작")

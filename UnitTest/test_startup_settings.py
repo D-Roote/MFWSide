@@ -150,7 +150,7 @@ class StartupSettingsUITests(unittest.TestCase):
         self.assertFalse(hasattr(self.panel, "auto_start_wait_row"))
         auto_row = self.panel.startup_rows["auto_start_tasks"]
         description = auto_row.description_label.text()
-        self.assertEqual(description, "앱을 열면 지정한 시간 뒤 현재 작업을 시작합니다.")
+        self.assertEqual(description, "앱 실행 후 지정한 시간 뒤 현재 작업 목록을 실행합니다.")
         self.assertNotIn("3600", description)
         self.assertEqual(self.panel.auto_start_wait_spin.maximum(), 3600)
         self.panel.startup_checkboxes["auto_start_tasks"].setChecked(True)
@@ -172,7 +172,7 @@ class StartupSettingsUITests(unittest.TestCase):
 
     def test_static_startup_guidance_is_in_section_description_not_status(self):
         description = self.panel._section_widgets["program"].description_label.text()
-        self.assertIn("\n시작 동작은 다음 MFWSide 실행부터 적용됩니다.", description)
+        self.assertIn("\n변경 사항은 다음 앱 실행부터 적용됩니다.", description)
         self.panel.startup_checkboxes["auto_start_tasks"].setChecked(True)
         self.assertTrue(self.panel.startup_registration_status.isHidden())
         self.assertFalse(hasattr(self.panel, "startup_status"))

@@ -45,6 +45,9 @@ from app.pg_init import (
     resolve_manual_program_path,
 )
 
+NEXT_TASK_NOTICE = "변경 사항은 다음 작업 실행부터 적용됩니다."
+NEXT_APP_NOTICE = "변경 사항은 다음 앱 실행부터 적용됩니다."
+
 WIN32_MANUAL_PATH_DESCRIPTION = "비워 두면 자동 검색 결과를 사용합니다. 폴더 또는 실행 파일을 지정할 수 있습니다."
 STARTUP_TIME_INPUT_WIDTH = 120
 ADB_MANUAL_PATH_DESCRIPTION = (
@@ -341,10 +344,7 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             general_layout,
             "작업 중 옵션 편집",
-            (
-                "실행 중 바꾼 작업 선택·순서·옵션은 "
-                "다음 실행부터 적용됩니다."
-            ),
+            f"실행 중에도 작업 선택·순서·옵션을 편집할 수 있습니다. {NEXT_TASK_NOTICE}",
             self.runtime_edit_checkbox,
             control_right_margin=12,
         )
@@ -367,8 +367,8 @@ class SettingsPanel(QWidget):
         self.startup_rows = {}
         for key, title, description in (
             ("launch_on_login", "", "현재 사용자가 Windows에 로그인하면 실행합니다."),
-            ("minimize_app", "", "앱이 열리면 창을 최소화합니다."),
-            ("auto_start_tasks", "", "앱을 열면 지정한 시간 뒤 현재 작업을 시작합니다."),
+            ("minimize_app", "", "앱 실행 후 창을 최소화합니다."),
+            ("auto_start_tasks", "", "앱 실행 후 지정한 시간 뒤 현재 작업 목록을 실행합니다."),
             ("launch_program", "", "지정한 경로로 실행합니다. ADB는 앱플레이어를 열고, 게임은 파이프라인이 실행합니다."),
         ):
             checkbox = QCheckBox()
@@ -516,7 +516,7 @@ class SettingsPanel(QWidget):
         self._add_setting_row(
             controller_layout,
             "사용할 컨트롤러",
-            "선택한 캡처 및 입력 방식은 다음 실행부터 적용됩니다.",
+            f"캡처·입력 방식을 선택합니다. {NEXT_TASK_NOTICE}",
             self.controller_combo,
         )
         self.controller_details = QLabel()
@@ -557,7 +557,7 @@ class SettingsPanel(QWidget):
             "MaaFW 로그 기록",
             "진단 로그와 오류 화면을 저장합니다(기본 꺼짐). "
             "끄면 디스크 쓰기와 사용 공간이 줄고 네이티브 오류 기록은 남지 않습니다. "
-            "다음 앱 실행부터 적용됩니다.",
+            f"{NEXT_APP_NOTICE}",
             self.maa_logging_checkbox,
             control_right_margin=12,
         )
@@ -602,7 +602,7 @@ class SettingsPanel(QWidget):
         self.startup_section.description_label.setTextFormat(Qt.TextFormat.PlainText)
         self.startup_section.description_label.setText(
             f"{self.app_title} 시작 동작과 자동 실행 대상\n"
-            f"시작 동작은 다음 {self.app_title} 실행부터 적용됩니다.")
+            f"{NEXT_APP_NOTICE}")
         labels = {
             "launch_on_login": f"시스템 시작 시 {self.app_title} 실행",
             "minimize_app": f"{self.app_title} 실행 후 최소화",
