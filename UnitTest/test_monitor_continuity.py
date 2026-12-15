@@ -275,11 +275,26 @@ class ContinuousPreviewTests(unittest.TestCase):
             log.assert_not_called()
         self.assertFalse(self.monitor.streaming)
 
-    def test_pending_preflight_placement_restore_still_blocks_start_without_controller(self):
+    @patch("app.monitoring.window_process_info", return_value=(456, ""))
+    def test_reused_preflight_handle_skips_restore(self, process_info):
+        from app.runtime import WindowPlacement
+        service = self.monitor.service
+        service.controller = None
+        service._original_window_placement = WindowPlacement()
+        service._placement_hwnd = 42
+        service._placement_pid = 123
+        service.close()
+        process_info.assert_called_once_with(42)
+        service._user32.SetWindowPlacement.assert_not_called()
+        self.assertFalse(service.needs_cleanup)
+
+    @patch("app.monitoring.window_process_info", return_value=(123, ""))
+    def test_pending_preflight_placement_restore_still_blocks_start_without_controller(self, process_info):
         from app.runtime import WindowPlacement
         self.monitor.service.controller = None
         self.monitor.service._original_window_placement = WindowPlacement()
         self.monitor.service._placement_hwnd = 42
+        self.monitor.service._placement_pid = 123
         self.monitor.service._user32.SetWindowPlacement.side_effect = [False, True]
         callback = MagicMock()
         self.assertTrue(self.monitor.prepare_task_start(callback))
